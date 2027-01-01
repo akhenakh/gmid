@@ -109,6 +109,43 @@ func TestOutputDevice(t *testing.T) {
 	t.Logf("device ok, time=%.2fs peak=%.3f", snap.Time, snap.Peak)
 }
 
+func TestPauseResumeKeepsPosition(t *testing.T) {
+	s, err := smf.ReadFile(testSong)
+	if err != nil {
+		t.Skipf("demo missing: %v", err)
+	}
+	e := New(44100)
+	e.Load(s)
+	e.Play(s.OriginSec() + 2)
+	for i := 0; i < 10; i++ {
+		e.RenderOffline(512)
+	}
+	played := e.Snapshot()
+	if played.Time <= 2 {
+		t.Fatalf("playback did not advance: %+v", played)
+	}
+	e.Pause()
+	paused := e.Snapshot()
+	if paused.Playing {
+		t.Fatal("Pause kept playing")
+	}
+	if paused.Time != played.Time {
+		t.Fatalf("Pause moved playhead from %g to %g", played.Time, paused.Time)
+	}
+	e.Play(paused.Time)
+	resumed := e.Snapshot()
+	if !resumed.Playing {
+		t.Fatal("Play did not resume")
+	}
+	if resumed.Time != paused.Time {
+		t.Fatalf("resume moved playhead from %g to %g", paused.Time, resumed.Time)
+	}
+	e.RenderOffline(512)
+	if after := e.Snapshot().Time; after <= paused.Time {
+		t.Fatalf("resumed playback did not advance: %g", after)
+	}
+}
+
 func TestCountInDelaysSong(t *testing.T) {
 	s, err := smf.ReadFile(testSong)
 	if err != nil {

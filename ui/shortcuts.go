@@ -44,7 +44,13 @@ func HandleShortcuts(a *app.App) {
 	case a.Edit.Active && c.Key == KeyY && c.Mod&primary != 0:
 		a.RedoNoteEdit()
 	case c.Key == KeySpace && c.Mod == ModNone:
-		a.TogglePlay()
+		// Space is always transport outside popups. Stock controls also latch
+		// Space on a focused button; drop focus so its key-up does not replay
+		// that button's action (e.g. Stop rewinding to the start).
+		if PendingPopupCount() == 0 {
+			ClearFocus()
+			a.TogglePlay()
+		}
 	case c.Key == KeyEscape:
 		switch {
 		case a.Edit.Active:

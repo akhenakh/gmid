@@ -57,6 +57,7 @@ func (a *App) TogglePlay() {
 		if a.Engine != nil {
 			a.Engine.Pause()
 		}
+		shirei.RequestNextFrame()
 		return
 	}
 	if a.Transport.Time < a.Song.OriginSec() || a.Transport.Time >= a.Song.DurationSec {
