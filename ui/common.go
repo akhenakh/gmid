@@ -3,8 +3,6 @@ package ui
 import (
 	. "go.hasen.dev/shirei"
 	. "go.hasen.dev/shirei/widgets"
-
-	"github.com/akhenakh/gmid/internal/app"
 )
 
 // Panel draws a raised charcoal surface.
@@ -27,11 +25,6 @@ func Divider() {
 	Element(Attrs(Grow(0), ExpandAcross(), FixWidth(1), BackgroundVec(Alpha(ColBorder, .6))))
 }
 
-// HDivider is a horizontal separator.
-func HDivider() {
-	Element(Attrs(ExpandAcross(), FixHeight(1), BackgroundVec(Alpha(ColBorder, .6))))
-}
-
 // ExpandAcross expands on the cross axis without growing along the main axis.
 func ExpandAcross() AttrsFn {
 	return func(a *AttrSet) { a.ExpandAcross = true }
@@ -45,6 +38,30 @@ func SectionTitle(text string) {
 // Caption is dim helper text.
 func Caption(text string) {
 	Label(text, FontSize(11), TextColorVec(ColTextMute))
+}
+
+// SelectableCaption is dim helper text the user can select and copy.
+func SelectableCaption(text string) {
+	SelectableText(text, FontSize(11), TextColorVec(ColTextMute))
+}
+
+// AttachTooltip shows tip for target when tooltips are enabled in prefs.
+func AttachTooltip(target ContainerId, tip string) {
+	if tip == "" {
+		return
+	}
+	TooltipExt(tip, TooltipAttrs{Target: target, Disabled: !tooltipsEnabled})
+}
+
+// SearchInput is a clearable search field with a leading search icon.
+func SearchInput(buf *string, placeholder string) {
+	attrs := DefaultTextInputAttrs()
+	attrs.Clearable = true
+	attrs.Placeholder = placeholder
+	attrs.Prefix = func() {
+		Icon(IcoSearch, FontSize(12), TextColorVec(ColTextMute))
+	}
+	TextInputExt(buf, attrs)
 }
 
 // BodyText is normal secondary text.
@@ -67,14 +84,15 @@ func PrimaryIconButton(icon IconGlyph, tip string, enabled bool) bool {
 	return tippedIconButton(icon, tip, enabled, true)
 }
 
-// hoverTip is the tooltip under the pointer for the current frame.
-var hoverTip string
+// tooltipsEnabled mirrors Prefs.Tooltips for shared helpers that do not take
+// the app state. Root refreshes it once per frame.
+var tooltipsEnabled = true
 
 func tippedIconButton(icon IconGlyph, tip string, enabled, primary bool) bool {
 	var clicked bool
 	// The wrapper gives us a hover scope that matches this button; checking
 	// IsHovered after CtrlButton refers to the parent otherwise.
-	Container(Attrs(Row, CrossMid), func() {
+	id := Container(Attrs(Row, CrossMid), func() {
 		NextAccessLabel(tip)
 		if primary {
 			NextButtonType(ButtonPrimary)
@@ -82,28 +100,9 @@ func tippedIconButton(icon IconGlyph, tip string, enabled, primary bool) bool {
 			NextButtonType(ButtonDefault)
 		}
 		clicked = CtrlButton(icon, "", enabled)
-		if tip != "" && IsHovered() {
-			hoverTip = tip
-		}
 	})
+	AttachTooltip(id, tip)
 	return clicked
-}
-
-// DrawTooltip draws the hint for the hovered icon button near the pointer.
-func DrawTooltip(a *app.App) {
-	if !a.Prefs.Tooltips || hoverTip == "" {
-		return
-	}
-	p := GetHost().Input.MousePoint
-	win := GetHost().WindowSize
-	w := float32(len(hoverTip))*6.3 + 18
-	x := minf(p[0]+16, win[0]-w-8)
-	y := minf(p[1]+20, win[1]-34)
-	Container(Attrs(Float(x, y), Z(300), NoAnimate, Pad2(5, 8), Corners(7),
-		BackgroundVec(Col("#15161c")), BorderWidth(1),
-		BorderColorVec(Alpha(ColBorder, .9)), BoxShadow(8)), func() {
-		Label(hoverTip, FontSize(11), TextColorVec(ColText))
-	})
 }
 
 // Pill is a compact rounded value readout.
@@ -154,8 +153,8 @@ func FlexSpacer() {
 	Element(Attrs(Grow(1), MinSize(0, 0)))
 }
 
-// Badge is a tiny coloured status dot.
-func Badge(c Vec4, size float32) {
+// StatusDot is a tiny coloured status dot.
+func StatusDot(c Vec4, size float32) {
 	Element(Attrs(FixSize(size, size), Corners(size/2), BackgroundVec(c)))
 }
 

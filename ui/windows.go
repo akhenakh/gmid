@@ -20,7 +20,7 @@ func SettingsWindow(a *app.App) {
 		Container(Attrs(Row, CrossMid, ExpandAcross()), func() {
 			Label("Settings", FontSize(22), FontWeight(WeightBold), TextColorVec(ColText))
 			FlexSpacer()
-			if IconButton(TypTimes, "Close (Esc)", true) {
+			if IconButton(IcoX, "Close (Esc)", true) {
 				a.UI.SettingsOpen = false
 			}
 		})
@@ -29,7 +29,7 @@ func SettingsWindow(a *app.App) {
 		Container(Attrs(Row, CrossMid, Gap(8), ExpandAcross()), func() {
 			Container(Attrs(FixWidth(440), Gap(2)), func() {
 				NextAccessLabel("Search settings")
-				TextInput(&a.UI.SettingsQuery)
+				SearchInput(&a.UI.SettingsQuery, "Search settings…")
 				Caption("Search names; click a match to jump to its group")
 			})
 		})
@@ -42,7 +42,7 @@ func SettingsWindow(a *app.App) {
 				}
 			})
 		}
-		Container(Attrs(Row, Gap(3), Wrap, ExpandAcross()), func() {
+		TabStrip(func() {
 			type tab struct{ id, label string }
 			tabs := []tab{
 				{"audio", "Audio"}, {"midi", "MIDI Keyboard"}, {"library", "Library"}, {"playback", "Playback"},
@@ -50,14 +50,11 @@ func SettingsWindow(a *app.App) {
 				{"keyboard", "Keyboard"}, {"appearance", "Appearance"},
 			}
 			for _, t := range tabs {
-				if a.UI.SettingsGroup == t.id {
-					NextButtonType(ButtonPrimary)
-				}
-				if CtrlButton(NoIcon, t.label, true) {
+				if TabItem(t.id, t.label, a.UI.SettingsGroup == t.id, nil) {
 					a.UI.SettingsGroup = t.id
 				}
 			}
-		})
+		}, nil)
 		Container(Attrs(Viewport, FixHeight(460)), func() {
 			ScrollOnInput()
 			ScrollBars()
@@ -127,21 +124,28 @@ func SettingsWindow(a *app.App) {
 					}
 					Label("Output device", FontSize(12), TextColorVec(ColText))
 					Caption("Using: " + name + " · default follows the system mixer")
-					Container(Attrs(Row, Gap(4), Wrap), func() {
-						if CtrlButton(NoIcon, "System default", true) {
-							a.SetAudioDevice("")
-						}
-						if CtrlButton(NoIcon, "List devices", true) {
-							a.RefreshAudioDevices()
-						}
+					Container(Attrs(Row, CrossMid, Gap(6)), func() {
+						selected := a.Prefs.OutputDevice
+						options := []SelectOption[string]{{Value: "", Label: "System default"}}
+						found := selected == ""
 						for _, d := range a.UI.AudioDevices {
-							label := d.Name
-							if len(label) > 42 {
-								label = label[:40] + "…"
+							options = append(options, SelectOption[string]{Value: d.Name, Label: d.Name})
+							if d.Name == selected {
+								found = true
 							}
-							if CtrlButton(NoIcon, label, true) {
-								a.SetAudioDevice(d.Name)
-							}
+						}
+						if !found {
+							options = append(options, SelectOption[string]{Value: selected, Label: selected + " (unavailable)"})
+						}
+						if SelectExt(&selected, options, SelectAttrs{
+							Placeholder: "System default",
+							Filterable:  true,
+							Width:       280,
+						}) && selected != a.Prefs.OutputDevice {
+							a.SetAudioDevice(selected)
+						}
+						if CtrlButton(IcoRefreshCw, "List devices", true) {
+							a.RefreshAudioDevices()
 						}
 					})
 				})
@@ -167,7 +171,7 @@ func SettingsWindow(a *app.App) {
 						TextInput(&a.Prefs.DecentPreset)
 					})
 					Container(Attrs(Row, Gap(6)), func() {
-						if Button(TypFolderOpen, "Load") {
+						if Button(IcoFolderOpen, "Load") {
 							if err := a.LoadDecentPreset(a.Prefs.DecentPreset); err != nil {
 								a.Notify("DecentSampler: " + err.Error())
 							}
@@ -176,7 +180,7 @@ func SettingsWindow(a *app.App) {
 							_ = a.LoadDecentPreset(a.Assets + "/decent/demo-piano.dspreset")
 						}
 						if a.Prefs.DecentPreset != "" {
-							if CtrlButton(TypTimes, "Unload", true) {
+							if CtrlButton(IcoX, "Unload", true) {
 								a.UnloadDecentPreset()
 							}
 						}
@@ -253,11 +257,11 @@ func SettingsWindow(a *app.App) {
 			if a.UI.SettingsGroup == "library" {
 				SectionTitle("MIDI Files & Library")
 				SettingRow("Library folder", "Where songs, versions and exports live.", func() {
-					if CtrlButton(TypFolderOpen, "Choose…", true) {
+					if CtrlButton(IcoFolderOpen, "Choose…", true) {
 						a.UI.FileBrowserOpen = true
 					}
 				})
-				Caption(a.Prefs.LibraryFolder)
+				SelectableCaption(a.Prefs.LibraryFolder)
 				SettingRow("Show demo content", "The bundled demo songs in the Library.", func() {
 					ToggleSwitch(&a.Prefs.ShowDemo)
 					a.SavePrefs()
@@ -284,12 +288,12 @@ func SettingsWindow(a *app.App) {
 				})
 				SettingRow("Count-in bars", "Bars of clicks.", func() {
 					n := a.Prefs.CountInBars
-					if CtrlButton(TypMinus, "", true) && n > 1 {
+					if CtrlButton(IcoMinus, "", true) && n > 1 {
 						a.Prefs.CountInBars--
 						a.SavePrefs()
 					}
 					Label(fmt.Sprintf("%d", n), Fonts("JetBrains Mono"), FontSize(12), TextColorVec(ColText))
-					if CtrlButton(TypPlus, "", true) && n < 4 {
+					if CtrlButton(IcoPlus, "", true) && n < 4 {
 						a.Prefs.CountInBars++
 						a.SavePrefs()
 					}
@@ -416,7 +420,7 @@ func SettingsWindow(a *app.App) {
 					ToggleSwitch(&a.Prefs.TrackVU)
 					a.SavePrefs()
 				})
-				if Button(TypThMenu, "Open MIDI Playback Editor") {
+				if Button(IcoListMusic, "Open MIDI Playback Editor") {
 					a.UI.PlaybackEditorOpen = true
 				}
 			}
@@ -488,22 +492,22 @@ func SettingsWindow(a *app.App) {
 					a.SavePrefs()
 				})
 				SettingRow("Library folder", "Where songs, versions and exports live.", func() {
-					if CtrlButton(TypFolderOpen, "Choose…", true) {
+					if CtrlButton(IcoFolderOpen, "Choose…", true) {
 						a.UI.LibraryOpen = true
 					}
 				})
-				Caption("Library: " + a.Prefs.LibraryFolder)
+				SelectableCaption("Library: " + a.Prefs.LibraryFolder)
 			}
 
 			HDivider()
 			Container(Attrs(Row, Gap(8)), func() {
-				if Button(TypRefresh, "Reload song") && a.Song != nil {
+				if Button(IcoRefreshCw, "Reload song") && a.Song != nil {
 					if err := a.LoadFile(a.Song.Path); err != nil {
 						a.Notify(err.Error())
 					}
 				}
 				FlexSpacer()
-				if Button(TypTimes, "Close") {
+				if Button(IcoX, "Close") {
 					a.UI.SettingsOpen = false
 				}
 			})
@@ -518,7 +522,7 @@ func FileBrowserWindow(a *app.App) {
 		Container(Attrs(Row, CrossMid, ExpandAcross()), func() {
 			Label("Open a song", FontSize(20), FontWeight(WeightBold), TextColorVec(ColText))
 			FlexSpacer()
-			if IconButton(TypTimes, "Close", true) {
+			if IconButton(IcoX, "Close", true) {
 				a.UI.FileBrowserOpen = false
 			}
 		})
@@ -550,7 +554,7 @@ func FileBrowserWindow(a *app.App) {
 		SectionTitle("DEMO SONGS")
 		Container(Attrs(Row, Gap(8), Wrap), func() {
 			for _, path := range a.DemoFiles() {
-				if Button(TypMediaPlay, trim(path, 44)) {
+				if Button(IcoPlay, trim(path, 44)) {
 					a.UI.FileBrowserOpen = false
 					if err := a.LoadFile(path); err != nil {
 						a.Notify(err.Error())
@@ -600,7 +604,7 @@ func MixerWindow(a *app.App) {
 				Caption("Volume, pan, chorus and reverb save into a new version on close.")
 			})
 			FlexSpacer()
-			if IconButton(TypTimes, "Close (Esc)", true) {
+			if IconButton(IcoX, "Close (Esc)", true) {
 				a.CloseMixer()
 			}
 		})
@@ -659,7 +663,7 @@ func channelStrip(a *app.App, ch int, name string, accent Vec4, peak float64) {
 	mix := a.MixFor(ch)
 	Container(Attrs(FixWidth(148), Expand, Corners(8), Pad(8), Gap(5),
 		BackgroundVec(ColPanel), BorderWidth(1), BorderColorVec(Alpha(accent, .5))), func() {
-		Label(stripName(name), FontSize(10), FontWeight(WeightBold), TextColorVec(accent))
+		Label(stripName(name), FontSize(10), FontWeight(WeightBold), TextColorVec(accent), MaxLines(1), TextEllipsis())
 		Caption(fmt.Sprintf("channel %d", ch+1))
 		Caption("Volume")
 		v := float32(mix.Volume)
@@ -717,35 +721,26 @@ func LevelMeter(peak float64, accent Vec4, width, height float32) {
 	})
 }
 
-// ConfirmDialog is the shared destructive-action prompt.
-func ConfirmDialog(a *app.App) {
+// confirmDialog is the shared destructive-action prompt.
+func confirmDialog(a *app.App) {
 	c := a.UI.Confirm
-	Modal(440, func() { a.UI.Confirm = nil }, func() {
-		ModAttrs(Pad(18), Gap(12))
-		Label(c.Title, FontSize(18), FontWeight(WeightBold), TextColorVec(ColText))
-		BodyText(c.Message)
-		Container(Attrs(Row, Gap(8), ExpandAcross(), MainAlign(AlignEnd)), func() {
-			if Button(NoIcon, "Cancel") {
-				a.UI.Confirm = nil
-			}
-			NextButtonType(ButtonDestructive)
-			if Button(NoIcon, "Confirm") {
-				action := c.Action
-				a.UI.Confirm = nil
-				if action != nil {
-					action()
-				}
-			}
-		})
-	})
-}
-
-func trimText(s string, n int) string {
-	r := []rune(s)
-	if len(r) <= n {
-		return s
+	if c == nil {
+		return
 	}
-	return string(r[:n-1]) + "…"
+	if ConfirmDialogExt(&c.Open, c.Title, c.Message, DialogAttrs{
+		Width:        440,
+		Tone:         ToneDanger,
+		ConfirmLabel: "Confirm",
+	}) {
+		a.UI.Confirm = nil
+		if c.Action != nil {
+			c.Action()
+		}
+		return
+	}
+	if !c.Open {
+		a.UI.Confirm = nil
+	}
 }
 
 func stripName(s string) string {

@@ -20,7 +20,7 @@ func ChordExplorer(a *app.App) {
 				Caption("Browse any chord in any key; cycle inversions and audition progressions.")
 			})
 			FlexSpacer()
-			if IconButton(TypTimes, "Close (Esc)", true) {
+			if IconButton(IcoX, "Close (Esc)", true) {
 				a.UI.ChordExplorerOpen = false
 			}
 		})
@@ -52,28 +52,28 @@ func ChordExplorer(a *app.App) {
 				Label(currentChordName(a), FontSize(28), FontWeight(WeightBold), TextColorVec(ColAmber))
 				Caption("Inversion")
 				Container(Attrs(Row, CrossMid, Gap(6)), func() {
-					if CtrlButton(TypArrowLeft, "", true) {
+					if CtrlButton(IcoArrowLeft, "", true) {
 						a.UI.ExplorerInversion = (a.UI.ExplorerInversion + 5) % 6
 						a.PreviewChord(chordKeys(a.UI.ExplorerKey, 4+a.UI.ExplorerOctave, a.UI.ExplorerChord, a.UI.ExplorerInversion), 600)
 					}
 					Container(Attrs(MinWidth(30), MainAlign(AlignMiddle)), func() {
 						Label(fmt.Sprintf("%d", a.UI.ExplorerInversion+1), Fonts("JetBrains Mono"), FontSize(14), TextColorVec(ColText))
 					})
-					if CtrlButton(TypArrowRight, "", true) {
+					if CtrlButton(IcoArrowRight, "", true) {
 						a.UI.ExplorerInversion = (a.UI.ExplorerInversion + 1) % 6
 						a.PreviewChord(chordKeys(a.UI.ExplorerKey, 4+a.UI.ExplorerOctave, a.UI.ExplorerChord, a.UI.ExplorerInversion), 600)
 					}
-					if CtrlButton(TypRefresh, "Root position", true) {
+					if CtrlButton(IcoRefreshCw, "Root position", true) {
 						a.UI.ExplorerInversion = 0
 					}
 				})
 				Caption("Octave")
 				Container(Attrs(Row, CrossMid, Gap(6)), func() {
-					if CtrlButton(TypMinus, "", a.UI.ExplorerOctave > -1) {
+					if CtrlButton(IcoMinus, "", a.UI.ExplorerOctave > -1) {
 						a.UI.ExplorerOctave--
 					}
 					Label(fmt.Sprintf("%d", 4+a.UI.ExplorerOctave), Fonts("JetBrains Mono"), FontSize(13), TextColorVec(ColText))
-					if CtrlButton(TypPlus, "", a.UI.ExplorerOctave < 1) {
+					if CtrlButton(IcoPlus, "", a.UI.ExplorerOctave < 1) {
 						a.UI.ExplorerOctave++
 					}
 				})
@@ -89,7 +89,7 @@ func ChordExplorer(a *app.App) {
 						}
 					}
 				})
-				if Button(TypMediaPlay, "Play progression") {
+				if Button(IcoPlay, "Play progression") {
 					scale := theory.ScaleByID("major")
 					var chords [][]int
 					p := theory.Progressions[a.UI.ExplorerProgression]

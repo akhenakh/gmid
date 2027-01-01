@@ -130,7 +130,7 @@ func PianoKeyboard(min, max int, height float32, active map[int]KeyState,
 	showNames, showOctaves bool, onDown, onUp func(int)) {
 
 	Container(Attrs(FixHeight(height), ExpandAcross(), NoAnimate, Clip,
-		BackgroundVec(Col("#08080b"))), func() {
+		BackgroundVec(Col("#08080b")), Cursor(CursorPointer)), func() {
 		w := GetContentWidth()
 		h := GetContentHeight()
 

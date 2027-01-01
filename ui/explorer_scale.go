@@ -21,13 +21,13 @@ func ScaleExplorer(a *app.App) {
 				Caption("Pick a key on the circle; the scale's diatonic chords follow.")
 			})
 			FlexSpacer()
-			if IconButton(TypTimes, "Close (Esc)", true) {
+			if IconButton(IcoX, "Close (Esc)", true) {
 				a.UI.ScaleExplorerOpen = false
 			}
 		})
 		HDivider()
 		Container(Attrs(Row, Gap(16), ExpandAcross(), FixHeight(500)), func() {
-			Container(Attrs(FixSize(320, 340), NoAnimate), func() {
+			Container(Attrs(FixSize(320, 340), NoAnimate, Cursor(CursorPointer)), func() {
 				var img ImageId
 				if a.UI.ScaleStarmap {
 					img = starmap(a)
@@ -71,7 +71,7 @@ func ScaleExplorer(a *app.App) {
 					for _, c := range chords {
 						card := c
 						ContainerWithKey(card.Degree, Attrs(FixWidth(118), Corners(8), Pad(8), Gap(2),
-							BackgroundVec(ColPanel), BorderWidth(1),
+							Cursor(CursorPointer), BackgroundVec(ColPanel), BorderWidth(1),
 							BorderColorVec(Alpha(ColBorder, .7))), func() {
 							ProcessButtonEvents(false)
 							if IsHovered() {

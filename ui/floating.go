@@ -23,17 +23,20 @@ func FloatingKeyboard(a *app.App) {
 			BackgroundVec(ColPanel)), func() {
 			ProcessButtonEvents(false)
 			if IsActive() {
+				ModAttrs(Cursor(CursorGrabbing))
 				m := GetFrameInput().Motion
 				a.UI.FloatX += m[0]
 				a.UI.FloatY += m[1]
+			} else {
+				ModAttrs(Cursor(CursorGrab))
 			}
-			Icon(TypKeyboard, FontSize(14), TextColorVec(ColAmber))
+			Icon(IcoKeyboard, FontSize(14), TextColorVec(ColAmber))
 			Label("Keyboard", FontSize(12), FontWeight(WeightBold), TextColorVec(ColText))
 			FlexSpacer()
-			if CtrlButton(TypArrowMinimise, "Dock", true) {
+			if CtrlButton(IcoMinimize, "Dock", true) {
 				a.UI.FloatingKeys = false
 			}
-			if CtrlButton(TypTimes, "Hide", true) {
+			if CtrlButton(IcoX, "Hide", true) {
 				a.UI.FloatingKeys = false
 			}
 		})
@@ -43,7 +46,7 @@ func FloatingKeyboard(a *app.App) {
 				a.Prefs.ShowNoteNames, a.Prefs.ShowOctaves, a.KeyDown, a.KeyUp)
 			// Resize handle.
 			Container(Attrs(Float(GetContentWidth()-22, GetContentHeight()-22), Z(5),
-				FixSize(20, 20), NoAnimate, Corners(5),
+				FixSize(20, 20), NoAnimate, Corners(5), Cursor(CursorNWSEResize),
 				BackgroundVec(ColAmber), BorderWidth(2),
 				BorderColorVec(Col("#181005"))), func() {
 				ProcessButtonEvents(false)

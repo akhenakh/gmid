@@ -136,6 +136,7 @@ type Confirm struct {
 	Title   string
 	Message string
 	Action  func()
+	Open    bool
 }
 
 // New creates the root state from persisted preferences.
@@ -185,7 +186,7 @@ func (a *App) Notify(msg string) {
 
 // Confirm asks the user before a destructive action.
 func (a *App) Confirm(title, message string, action func()) {
-	a.UI.Confirm = &Confirm{Title: title, Message: message, Action: action}
+	a.UI.Confirm = &Confirm{Title: title, Message: message, Action: action, Open: true}
 }
 
 // CloseConfirm dismisses the pending confirmation.

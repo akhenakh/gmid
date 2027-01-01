@@ -40,6 +40,14 @@ var TrackPalette = []string{
 	"#7fae6f", "#e0895f", "#CB636C", "#5b7c99", "#c99a4a",
 }
 
+var trackPaletteVecs = func() []Vec4 {
+	out := make([]Vec4, len(TrackPalette))
+	for i, hex := range TrackPalette {
+		out[i] = Col(hex)
+	}
+	return out
+}()
+
 // Col converts "#rrggbb" (or "#rgb") to Shirei's HSLA Vec4.
 func Col(hex string) Vec4 {
 	r, g, b, ok := parseHex(hex)
@@ -135,25 +143,98 @@ func hslToRGB(h, s, l float32) (float32, float32, float32) {
 // Install applies the gmid palette to Shirei's widgets. Call once at startup.
 func Install(warm bool) {
 	s := DarkColorScheme()
+	canvas := SurfaceColors{Background: ColCanvas, Text: ColText, Border: ColBorder}
+	panel := SurfaceColors{Background: ColPanel, Text: ColText, Border: ColBorder}
+	toolbar := SurfaceColors{Background: ColToolbar, Text: ColText, Border: ColBorder}
+	canvasBg := ColCanvas
 	if warm {
 		s = WarmDarkColorScheme()
-		s.Surfaces.Canvas = SurfaceColors{Background: Col("#12100e"), Text: ColText, Border: Col("#3a322c")}
-		s.Surfaces.Panel = SurfaceColors{Background: Col("#1b1714"), Text: ColText, Border: Col("#403830")}
-		s.Surfaces.Toolbar = SurfaceColors{Background: Col("#181411"), Text: ColText, Border: Col("#3a322c")}
-	} else {
-		s.Surfaces.Canvas = SurfaceColors{Background: ColCanvas, Text: ColText, Border: ColBorder}
-		s.Surfaces.Panel = SurfaceColors{Background: ColPanel, Text: ColText, Border: ColBorder}
-		s.Surfaces.Toolbar = SurfaceColors{Background: ColToolbar, Text: ColText, Border: ColBorder}
+		canvas = SurfaceColors{Background: Col("#12100e"), Text: ColText, Border: Col("#3a322c")}
+		panel = SurfaceColors{Background: Col("#1b1714"), Text: ColText, Border: Col("#403830")}
+		toolbar = SurfaceColors{Background: Col("#181411"), Text: ColText, Border: Col("#3a322c")}
+		canvasBg = Col("#12100e")
 	}
+	s.Surfaces.Canvas = canvas
+	s.Surfaces.Panel = panel
+	s.Surfaces.Toolbar = toolbar
+	s.Surfaces.Sidebar = SurfaceColors{Background: ColRail, Text: ColText, Border: canvas.Border}
+	s.Surfaces.Subtle = SurfaceColors{Background: ColPanel2, Text: ColText, Border: panel.Border}
+	s.Surfaces.Elevated = SurfaceColors{Background: ColPanel2, Text: ColText, Border: ColBorder2}
+	s.Divider = Alpha(canvas.Border, .6)
+	s.MutedText = ColTextMute
+	s.SubtleText = ColTextDim
 	s.FocusRing = ColAmber
+
+	s.Tones.Accent = gmidTone(ColAmber)
+	s.Tones.Success = gmidTone(ColTeal)
+	s.Tones.Warning = gmidTone(ColGold)
+	s.Tones.Danger = gmidTone(ColRose)
+	s.Tones.Neutral = ToneColors{
+		Solid: ColTextDim, OnSolid: ColCanvas,
+		SoftBg: ColPanel2, SoftBorder: Alpha(ColBorder, .7), Text: ColTextDim,
+	}
+
 	s.Buttons.Primary = ButtonStyleWithAccent(s.Buttons.Primary, ColAmber)
+	s.Buttons.Destructive = ButtonStyleWithAccent(s.Buttons.Destructive, ColRose)
 	s.Slider.Track = ColAmber
 	s.Slider.Handle = Col("#e6e6ee")
-	s.TextInput.Background = Shade(ColCanvas, -2)
+	s.Slider.Remainder = ColPanel2
+	s.Progress.Fill = ColAmber
+	s.Progress.Track = ColPanel2
+
+	s.TextInput.Background = Shade(canvasBg, -2)
+	s.TextInput.Border = canvas.Border
+	s.TextInput.HoveredBorder = ColBorder2
+	s.TextInput.Caret = ColAmber
+	s.TextInput.Selection = Alpha(ColAmber, .28)
+	s.TextInput.Placeholder = ColTextMute
+	s.TextInput.DisabledBackground = ColPanel
+	s.TextInput.DisabledBorder = canvas.Border
+	s.TextInput.DisabledText = ColTextMute
+	s.TextInput.ReadOnlyBackground = ColPanel
+	s.TextInput.ErrorBorder = ColRose
+	s.TextInput.ErrorText = Shade(ColRose, 16)
+
+	s.Menu.Surface = SurfaceColors{Background: ColPanel2, Text: ColText, Border: ColBorder2}
+	s.Menu.Normal = SurfaceColors{Text: ColText}
+	s.Menu.Hovered = SurfaceColors{Background: Alpha(ColAmber, .16), Text: ColText}
+	s.Menu.Pressed = SurfaceColors{Background: ColAmber, Text: Col("#181005")}
+	s.Menu.Disabled = SurfaceColors{Text: ColTextMute}
+	s.Menu.Separator = Alpha(ColBorder, .8)
+
+	s.Table.Body = SurfaceColors{Background: ColPanel, Text: ColText, Border: canvas.Border}
+	s.Table.Header = SurfaceColors{Background: ColPanel2, Text: ColTextDim, Border: canvas.Border}
+	s.Table.Selected = SurfaceColors{Background: Alpha(ColAmber, .16), Text: ColText, Border: Alpha(ColAmber, .45)}
+	s.Table.Hovered = ColPanel2
+	s.Table.Sorted = Alpha(ColAmber, .12)
+	s.Table.Separator = Alpha(ColBorder, .6)
+	s.Table.ResizeHandle = Alpha(ColAmber, .65)
+
+	s.List.Surface = SurfaceColors{Background: panel.Background, Text: ColText, Border: panel.Border}
+	s.List.Hovered = SurfaceColors{Background: ColPanel2, Text: ColText}
+	s.List.Selected = s.Table.Selected
+	s.List.Muted = ColTextMute
+	s.List.Disabled = ColTextDim
+	s.List.File = ColAmber
+
+	s.Overlay = SurfaceColors{Background: Col("#15161c"), Text: ColText, Border: ColBorder2}
+	s.ScrollBar.Normal = Alpha(ColTextMute, .35)
+	s.ScrollBar.Hovered = Alpha(ColTextMute, .55)
+	s.ScrollBar.Pressed = Alpha(ColTextMute, .75)
 	s.Scrim = Vec4{0, 0, 0, .7}
 	SetDarkColorScheme(s)
 	SetDarkMode(true)
 	SetLightColorScheme(s)
+}
+
+func gmidTone(solid Vec4) ToneColors {
+	return ToneColors{
+		Solid:      solid,
+		OnSolid:    Col("#12100e"),
+		SoftBg:     Alpha(solid, .16),
+		SoftBorder: Alpha(solid, .42),
+		Text:       Shade(solid, 14),
+	}
 }
 
 func max3(a, b, c float32) float32 {

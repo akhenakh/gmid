@@ -18,7 +18,7 @@ func LockedChordModal(a *app.App) {
 		Container(Attrs(Row, CrossMid, ExpandAcross()), func() {
 			Label("Locked chord", FontSize(18), FontWeight(WeightBold), TextColorVec(ColText))
 			FlexSpacer()
-			if IconButton(TypTimes, "Close", true) {
+			if IconButton(IcoX, "Close", true) {
 				a.UI.LockedChordOpen = false
 			}
 		})
@@ -26,19 +26,19 @@ func LockedChordModal(a *app.App) {
 		Label(name, FontSize(30), FontWeight(WeightBold), TextColorVec(ColAmber))
 		Caption("Keys: " + keyList(keys, a.Prefs.NoteNaming, a.Prefs.Accidentals))
 		Container(Attrs(Row, Gap(6)), func() {
-			if CtrlButton(TypArrowLeft, "Inversion down", true) {
+			if CtrlButton(IcoArrowLeft, "Inversion down", true) {
 				a.UI.ExplorerInversion = (a.UI.ExplorerInversion + 5) % 6
 			}
 			Label("Inversion "+itoa(a.UI.ExplorerInversion+1), FontSize(12), TextColorVec(ColText))
-			if CtrlButton(TypArrowRight, "Inversion up", true) {
+			if CtrlButton(IcoArrowRight, "Inversion up", true) {
 				a.UI.ExplorerInversion = (a.UI.ExplorerInversion + 1) % 6
 			}
 		})
 		Container(Attrs(Row, Gap(8)), func() {
-			if Button(TypMediaPlay, "Play") {
+			if Button(IcoPlay, "Play") {
 				a.PreviewChord(invertKeys(keys, a.UI.ExplorerInversion), 700)
 			}
-			if Button(TypRefresh, "Clear lock") {
+			if Button(IcoRefreshCw, "Clear lock") {
 				a.LockedKeys = map[int]bool{}
 				a.UI.LockedChordOpen = false
 			}

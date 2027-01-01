@@ -26,6 +26,7 @@ func VelocityLane(a *app.App) {
 		lo, hi := rollWindow(now, visible)
 
 		ProcessButtonEvents(false)
+		ModAttrs(Cursor(CursorNSResize))
 		if IsActive() {
 			rect := GetScreenRect()
 			pt := GetInputState().MousePoint

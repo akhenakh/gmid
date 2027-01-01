@@ -18,7 +18,7 @@ func ExportDialog(a *app.App) {
 				Caption("WAV is CD quality; MP3 is 320 kbps CBR. Files go to the library's exports folder.")
 			})
 			FlexSpacer()
-			if IconButton(TypTimes, "Close (Esc)", true) {
+			if IconButton(IcoX, "Close (Esc)", true) {
 				a.UI.ExportOpen = false
 			}
 		})
@@ -53,10 +53,10 @@ func ExportDialog(a *app.App) {
 		HDivider()
 		if a.ExportState.Running {
 			ProgressBar(float32(a.ExportState.Progress))
-			Caption(a.ExportState.Message)
+			SelectableCaption(a.ExportState.Message)
 		} else {
 			Container(Attrs(Row, Gap(8)), func() {
-				if Button(TypExport, "Export") {
+				if Button(IcoDownload, "Export") {
 					variant := []export.Variant{export.Original, export.Focus, export.Heard}[a.UI.ExportVariant%3]
 					a.ExportAudio(variant, a.UI.ExportFormat)
 				}
@@ -64,7 +64,7 @@ func ExportDialog(a *app.App) {
 				Caption("Master volume and mixer apply to “As you hear it”.")
 			})
 			if a.ExportState.Message != "" {
-				Caption(a.ExportState.Message)
+				SelectableCaption(a.ExportState.Message)
 			}
 		}
 	})

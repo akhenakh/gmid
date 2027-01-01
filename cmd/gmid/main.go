@@ -191,6 +191,8 @@ func prepareScene(a *app.App, scene string) {
 		a.UI.FloatingKeys = true
 	case "note-editor":
 		a.BeginNoteEditor()
+	case "playback-editor":
+		a.UI.PlaybackEditorOpen = true
 	case "chord-explorer":
 		a.UI.ChordExplorerOpen = true
 	case "scale-explorer":

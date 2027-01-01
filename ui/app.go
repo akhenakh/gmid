@@ -20,7 +20,8 @@ const (
 
 // Root builds the whole application surface.
 func Root(a *app.App) {
-	hoverTip = ""
+	tooltipsEnabled = a.Prefs.Tooltips
+	handleDroppedFiles(a)
 	a.SyncEngine()
 	a.UpdateHits()
 	GetHost().ComfortScale = clampf(float32(a.Prefs.AppZoom), 0.8, 1.5)
@@ -30,7 +31,6 @@ func Root(a *app.App) {
 	if a.UI.Presentation {
 		Presentation(a)
 		HandleShortcuts(a)
-		DrawTooltip(a)
 		return
 	}
 
@@ -47,7 +47,38 @@ func Root(a *app.App) {
 
 	Overlays(a)
 	HandleShortcuts(a)
-	DrawTooltip(a)
+}
+
+// handleDroppedFiles consumes OS file drops. Dropping onto the Library adds
+// files to it; anywhere else drops open the first supported score.
+func handleDroppedFiles(a *app.App) {
+	files := GetFrameInput().DroppedFiles
+	if len(files) == 0 {
+		return
+	}
+	if a.UI.LibAddOpen {
+		a.UI.LibAddOpen = false
+		a.UI.LibAddSelection = ""
+		a.UI.LibAddReturn = false
+		a.UI.LibraryOpen = true
+	}
+	if a.UI.LibraryOpen {
+		for _, path := range files {
+			a.AddFileToLibrary(path)
+		}
+		return
+	}
+	var firstErr error
+	for _, path := range files {
+		if err := a.LoadFile(path); err == nil {
+			return
+		} else if firstErr == nil {
+			firstErr = err
+		}
+	}
+	if firstErr != nil {
+		a.Notify(firstErr.Error())
+	}
 }
 
 func TopBar(a *app.App) {
@@ -63,26 +94,26 @@ func TopBar(a *app.App) {
 
 		// Panel toggle: the Setup pane can be closed from its own header, so
 		// keep a recall button in the chrome.
-		panelIcon := TypChevronLeft
+		panelIcon := IcoChevronLeft
 		if !a.UI.SideOpen {
-			panelIcon = TypChevronRight
+			panelIcon = IcoChevronRight
 		}
 		if IconButton(panelIcon, "Toggle setup panel (Ctrl+B)", true) {
 			a.UI.SideOpen = !a.UI.SideOpen
 		}
 
-		Container(Attrs(Gap(0), MainAlign(AlignMiddle)), func() {
+		Container(Attrs(Gap(0), MainAlign(AlignMiddle), MaxWidth(280)), func() {
 			title := "gmid"
 			sub := "No song loaded"
 			if a.Song != nil {
 				title = a.Song.Name
 				sub = fmt.Sprintf("%d tracks · %d notes · %s", len(a.Song.Tracks), a.Song.NoteCount, formatDuration(a.Song.DurationSec))
 			}
-			Label(title, FontSize(13), FontWeight(WeightBold), TextColorVec(ColText))
+			Label(title, FontSize(13), FontWeight(WeightBold), TextColorVec(ColText), MaxLines(1), TextEllipsis())
 			if time.Now().Before(a.UI.ToastTill) {
-				Label(a.UI.Toast, FontSize(11), TextColorVec(ColAmber))
+				Label(a.UI.Toast, FontSize(11), TextColorVec(ColAmber), MaxLines(1), TextEllipsis())
 			} else {
-				Caption(sub)
+				Label(sub, FontSize(11), TextColorVec(ColTextMute), MaxLines(1), TextEllipsis())
 			}
 		})
 
@@ -92,19 +123,19 @@ func TopBar(a *app.App) {
 		Container(Attrs(Row, CrossMid, Gap(4), Pad2(3, 6), Corners(9),
 			BackgroundVec(Alpha(ColPanel, .85)), BorderWidth(1),
 			BorderColorVec(Alpha(ColBorder, .7))), func() {
-			if IconButton(TypMediaRewind, "Back to start", a.Song != nil) {
+			if IconButton(IcoRewind, "Back to start", a.Song != nil) {
 				a.Seek(0)
 			}
-			playIcon := TypMediaPlay
+			playIcon := IcoPlay
 			tip := "Play (Space)"
 			if a.Transport.Playing {
-				playIcon = TypMediaPause
+				playIcon = IcoPause
 				tip = "Pause (Space)"
 			}
 			if PrimaryIconButton(playIcon, tip, a.Song != nil) {
 				a.TogglePlay()
 			}
-			if IconButton(TypMediaStop, "Stop (Escape)", a.Song != nil) {
+			if IconButton(IcoCircleStop, "Stop (Escape)", a.Song != nil) {
 				a.Stop()
 			}
 			Label(formatClock(a.Transport.Time), Fonts("JetBrains Mono"), FontSize(12),
@@ -116,11 +147,10 @@ func TopBar(a *app.App) {
 		tempoControl(a)
 		keyControl(a)
 		if a.Prefs.TempoWarnings && a.Song != nil && a.Song.TempoSuspect {
-			Badge(ColAmber, 7)
-			Caption("beat may not match")
+			Badge(IcoTriangleAlert, "beat may not match", ToneWarning)
 		}
 
-		if IconButton(TypArrowRepeat, "Loop region", a.Song != nil) {
+		if IconButton(IcoRepeat, "Loop region", a.Song != nil) {
 			a.ToggleLoop()
 		}
 		metID := metronomeButton(a)
@@ -149,26 +179,26 @@ func TopBar(a *app.App) {
 			})
 			SettingRow("Bars", "1–4 bars.", func() {
 				n := a.Prefs.CountInBars
-				if CtrlButton(TypMinus, "", n > 1) {
+				if CtrlButton(IcoMinus, "", n > 1) {
 					a.Prefs.CountInBars--
 					a.SavePrefs()
 					a.PushAudioState()
 				}
 				Label(fmt.Sprintf("%d", n), Fonts("JetBrains Mono"), FontSize(12), TextColorVec(ColText))
-				if CtrlButton(TypPlus, "", n < 4) {
+				if CtrlButton(IcoPlus, "", n < 4) {
 					a.Prefs.CountInBars++
 					a.SavePrefs()
 					a.PushAudioState()
 				}
 			})
 		})
-		if IconButton(TypCog, "Settings (Ctrl+,)", true) {
+		if IconButton(IcoSettings, "Settings (Ctrl+,)", true) {
 			a.UI.SettingsOpen = !a.UI.SettingsOpen
 		}
-		if IconButton(TypArrowMaximise, "Presentation mode (F11, Esc exits)", true) {
+		if IconButton(IcoMaximize, "Presentation mode (F11, Esc exits)", true) {
 			a.UI.Presentation = true
 		}
-		if IconButton(TypKeyboard, "Floating keyboard", true) {
+		if IconButton(IcoKeyboard, "Floating keyboard", true) {
 			a.UI.FloatingKeys = !a.UI.FloatingKeys
 		}
 	})
@@ -193,7 +223,7 @@ func metronomeButton(a *app.App) ContainerId {
 		if a.Prefs.Metronome {
 			c = ColAmber
 		}
-		Icon(TypStopwatch, FontSize(15), TextColorVec(c))
+		Icon(IcoTimer, FontSize(15), TextColorVec(c))
 	})
 }
 
@@ -235,11 +265,11 @@ func RollHeader(a *app.App) {
 			Caption(fmt.Sprintf("Bar %d · %s / %d", a.Song.BarNumberAt(a.Transport.Time),
 				fmt.Sprintf("%.0f", a.Song.EffectiveBPM(a.Transport.Time)), a.Song.PPQ))
 			if a.Transport.Speed != 1 {
-				Badge(ColAmber, 6)
+				StatusDot(ColAmber, 6)
 				Caption(fmt.Sprintf("%.0f%% speed", a.Transport.Speed*100))
 			}
 			if a.Transport.Transpose != 0 {
-				Badge(ColBlue, 6)
+				StatusDot(ColBlue, 6)
 				Caption(fmt.Sprintf("%+d st", a.Transport.Transpose))
 			}
 		}
@@ -253,25 +283,25 @@ func RollHeader(a *app.App) {
 			if n := a.TapCount(); n > 0 {
 				label = fmt.Sprintf("TAP %d", n)
 			}
-			if CtrlButton(TypTime, label, true) {
+			if CtrlButton(IcoClock, label, true) {
 				a.TapTempo()
 			}
 			if a.Song.BeatFixed {
-				if CtrlButton(TypRefresh, "Clear tap tempo", true) {
+				if CtrlButton(IcoRefreshCw, "Clear tap tempo", true) {
 					a.ClearTempoFix()
 				}
 			}
 		}
 		if a.Song != nil {
-			if CtrlButton(TypNotes, "Sheet", true) {
+			if CtrlButton(IcoMusic, "Sheet", true) {
 				a.Prefs.Sheet = !a.Prefs.Sheet
 				a.SavePrefs()
 			}
 		}
-		if IconButton(TypFolderOpen, "Library", true) {
+		if IconButton(IcoFolderOpen, "Library", true) {
 			a.UI.LibraryOpen = !a.UI.LibraryOpen
 		}
-		if IconButton(TypThLarge, "Console Mixer (Ctrl+Shift+M)", a.Song != nil) {
+		if IconButton(IcoLayoutGrid, "Console Mixer (Ctrl+Shift+M)", a.Song != nil) {
 			if a.UI.MixerOpen {
 				a.CloseMixer()
 			} else {
@@ -284,10 +314,10 @@ func RollHeader(a *app.App) {
 		if CtrlButton(NoIcon, "Scales", true) {
 			a.UI.ScaleExplorerOpen = !a.UI.ScaleExplorerOpen
 		}
-		if IconButton(TypExport, "Export to audio", a.Song != nil) {
+		if IconButton(IcoDownload, "Export to audio", a.Song != nil) {
 			a.UI.ExportOpen = true
 		}
-		if IconButton(TypPrinter, "Chord chart PDF", a.Song != nil) {
+		if IconButton(IcoPrinter, "Chord chart PDF", a.Song != nil) {
 			a.TranscribeChordChart()
 		}
 	})
@@ -296,10 +326,10 @@ func RollHeader(a *app.App) {
 func KeyboardBar(a *app.App) {
 	Container(Attrs(Row, CrossMid, FixHeight(28), ExpandAcross(), Pad2(0, 4), Gap(8)), func() {
 		if a.Prefs.StepThrough && a.Song != nil {
-			if CtrlButton(TypArrowLeft, "Step back (←)", true) {
+			if CtrlButton(IcoArrowLeft, "Step back (←)", true) {
 				a.StepThrough(-1, false)
 			}
-			if CtrlButton(TypArrowRight, "Step forward (→)", true) {
+			if CtrlButton(IcoArrowRight, "Step forward (→)", true) {
 				a.StepThrough(1, false)
 			}
 		}
@@ -331,7 +361,7 @@ func LeftPanel(a *app.App) {
 		Container(Attrs(Row, CrossMid, ExpandAcross()), func() {
 			TitleText("Setup")
 			FlexSpacer()
-			if IconButton(TypTimes, "Close panel", true) {
+			if IconButton(IcoX, "Close panel", true) {
 				a.UI.SideOpen = false
 			}
 		})
@@ -408,15 +438,15 @@ func LeftPanel(a *app.App) {
 			})
 
 			HDivider()
-			if Button(TypCog, "All settings…") {
+			if Button(IcoSettings, "All settings…") {
 				a.UI.SettingsOpen = true
 			}
-			if Button(TypFolderOpen, "Open file…") {
+			if Button(IcoFolderOpen, "Open file…") {
 				a.UI.LibraryOpen = true
 			}
 			FlexSpacer()
 			if a.Status != "" {
-				Label(a.Status, FontSize(11), TextColorVec(ColTextDim))
+				SelectableCaption(a.Status)
 			}
 		})
 	})
@@ -445,20 +475,20 @@ func TrackPanel(a *app.App) {
 			if a.Prefs.FocusMode && a.Song != nil {
 				if a.FocusActive() {
 					NextButtonType(ButtonPrimary)
-					if CtrlButton(TypAdjustContrast, "Focus on", true) {
+					if CtrlButton(IcoContrast, "Focus on", true) {
 						a.ToggleFocus()
 					}
-				} else if CtrlButton(TypAdjustContrast, "Focus", true) {
+				} else if CtrlButton(IcoContrast, "Focus", true) {
 					a.ToggleFocus()
 				}
 			}
-			if IconButton(TypCog, "Track settings", true) {
+			if IconButton(IcoSettings, "Track settings", true) {
 				a.UI.SettingsOpen = true
 			}
-			if IconButton(TypThMenu, "MIDI Playback Editor", a.Song != nil) {
+			if IconButton(IcoListMusic, "MIDI Playback Editor", a.Song != nil) {
 				a.UI.PlaybackEditorOpen = true
 			}
-			if IconButton(TypPen, "Note Editor", a.Prefs.NoteEditor && a.Song != nil) {
+			if IconButton(IcoPen, "Note Editor", a.Prefs.NoteEditor && a.Song != nil) {
 				if a.Edit.Active {
 					a.EndNoteEditor()
 				} else {
@@ -492,27 +522,44 @@ func trackRow(a *app.App, i int) {
 			}
 			return ColPanel
 		}())), func() {
-		Badge(TrackColor(t.Color), 9)
+		StatusDot(TrackColor(t.Color), 9)
 		Container(Attrs(Grow(1), Gap(0), MaxWidth(150)), func() {
-			Label(stripName(t.Name), FontSize(11), TextColorVec(func() Vec4 {
+			Label(stripName(t.Name), FontSize(11), MaxLines(1), TextEllipsis(), TextColorVec(func() Vec4 {
 				if t.Muted || t.Excluded {
 					return ColTextMute
 				}
 				return ColText
 			}()))
-			Caption(stripName(t.GMName))
+			Label(stripName(t.GMName), FontSize(11), TextColorVec(ColTextMute), MaxLines(1), TextEllipsis())
 		})
-		if IconButton(iconBool(t.Muted, TypVolumeMute, TypVolume), "Mute", true) {
+		if IconButton(iconBool(t.Muted, IcoVolumeX, IcoVolume2), "Mute", true) {
 			t.Muted = !t.Muted
 			a.PushAudioState()
 		}
-		if IconButton(iconBool(t.Solo, TypStar, TypStarOutline), "Solo", true) {
+		if IconButton(iconBool(t.Solo, IcoStar, IcoStarOff), "Solo", true) {
 			t.Solo = !t.Solo
 			a.PushAudioState()
 		}
-		if IconButton(iconBool(t.Visible, TypEye, TypEyeOutline), "Show on roll", true) {
+		if IconButton(iconBool(t.Visible, IcoEye, IcoEyeOff), "Show on roll", true) {
 			t.Visible = !t.Visible
 		}
+		ContextMenu(func() {
+			if MenuItemWith("Mute", MenuItemAttrs{Kind: MenuItemCheck, Checked: t.Muted}) {
+				t.Muted = !t.Muted
+				a.PushAudioState()
+			}
+			if MenuItemWith("Solo", MenuItemAttrs{Kind: MenuItemCheck, Checked: t.Solo}) {
+				t.Solo = !t.Solo
+				a.PushAudioState()
+			}
+			if MenuItemWith("Show on roll", MenuItemAttrs{Kind: MenuItemCheck, Checked: t.Visible}) {
+				t.Visible = !t.Visible
+			}
+			MenuSeparator()
+			if MenuItemWith("Open Playback Editor", MenuItemAttrs{Icon: IcoListMusic}) {
+				a.UI.PlaybackEditorOpen = true
+			}
+		})
 	})
 }
 
@@ -558,7 +605,7 @@ func Overlays(a *app.App) {
 		FloatingKeyboard(a)
 	}
 	if a.UI.Confirm != nil {
-		ConfirmDialog(a)
+		confirmDialog(a)
 	}
 }
 
@@ -572,7 +619,7 @@ func Presentation(a *app.App) {
 			Row, CrossMid, Gap(6), Pad2(5, 9), Corners(9),
 			BackgroundVec(Alpha(ColToolbar, .94)), BorderWidth(1),
 			BorderColorVec(Alpha(ColAmber, .45)), BoxShadow(12)), func() {
-			if CtrlButton(TypArrowMinimise, "Exit fullscreen (Esc)", true) {
+			if CtrlButton(IcoMinimize, "Exit fullscreen (Esc)", true) {
 				a.UI.Presentation = false
 			}
 		})
@@ -599,7 +646,7 @@ func tempoControl(a *app.App) {
 		// Reset sits before the BPM readout so the number and step buttons keep
 		// their position when the reset button appears.
 		if a.Transport.Speed != 1 {
-			if CtrlButton(TypRefresh, "Reset tempo", true) {
+			if CtrlButton(IcoRefreshCw, "Reset tempo", true) {
 				a.SetSpeed(1)
 			}
 		}
@@ -609,8 +656,8 @@ func tempoControl(a *app.App) {
 		if a.Transport.Speed != 1 {
 			Caption(fmt.Sprintf("%.0f%%", a.Transport.Speed*100))
 		}
-		tempoStep(a, "tempo-down", -1, TypArrowDown)
-		tempoStep(a, "tempo-up", 1, TypArrowUp)
+		tempoStep(a, "tempo-down", -1, IcoArrowDown)
+		tempoStep(a, "tempo-up", 1, IcoArrowUp)
 	})
 }
 
@@ -636,7 +683,7 @@ func keyControl(a *app.App) {
 		// Reset sits before the KEY readout so the key label and step buttons
 		// keep their position when the reset button appears.
 		if a.Transport.Transpose != 0 {
-			if CtrlButton(TypRefresh, "Reset key", true) {
+			if CtrlButton(IcoRefreshCw, "Reset key", true) {
 				a.SetTranspose(0)
 			}
 		}
@@ -645,10 +692,10 @@ func keyControl(a *app.App) {
 		if a.Transport.Transpose != 0 {
 			Caption(fmt.Sprintf("%+d", a.Transport.Transpose))
 		}
-		if CtrlButton(TypArrowDown, "", true) {
+		if CtrlButton(IcoArrowDown, "", true) {
 			a.SetTranspose(a.Transport.Transpose - 1)
 		}
-		if CtrlButton(TypArrowUp, "", true) {
+		if CtrlButton(IcoArrowUp, "", true) {
 			a.SetTranspose(a.Transport.Transpose + 1)
 		}
 	})

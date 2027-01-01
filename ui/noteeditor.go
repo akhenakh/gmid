@@ -42,6 +42,25 @@ func editorInteraction(a *app.App, layout []KeyLayout, min, max int, now, visibl
 	timeToTick := func(y float32) int64 { return a.Song.SecToTick(yToTime(y)) }
 	hit := hitNoteAt(a, layout, min, mx, my, now, visible, playY, pxPerSec)
 
+	switch {
+	case active && drag.mode == "move":
+		ModAttrs(Cursor(CursorGrabbing))
+	case active && drag.mode == "resize":
+		ModAttrs(Cursor(CursorNSResize))
+	case active && drag.mode == "marquee":
+		ModAttrs(Cursor(CursorCrosshair))
+	case IsHovered() && hit != nil && a.Edit.Tool == "select":
+		if mx > hit.x+hit.w-6 {
+			ModAttrs(Cursor(CursorNSResize))
+		} else {
+			ModAttrs(Cursor(CursorGrab))
+		}
+	case IsHovered() && a.Edit.Tool != "select":
+		ModAttrs(Cursor(CursorCrosshair))
+	default:
+		ModAttrs(Cursor(CursorDefault))
+	}
+
 	if GetFrameInput().Mouse == MouseClick {
 		shift := GetInputState().Modifiers&ModShift != 0
 		switch a.Edit.Tool {
@@ -186,20 +205,20 @@ func EditToolbar(a *app.App) {
 			}
 		}
 		Divider()
-		if CtrlButton(TypArrowBackOutline, "Undo (Ctrl+Z)", len(a.Edit.Undo) > 0) {
+		if CtrlButton(IcoUndo2, "Undo (Ctrl+Z)", len(a.Edit.Undo) > 0) {
 			a.UndoNoteEdit()
 		}
-		if CtrlButton(TypArrowForwardOutline, "Redo (Ctrl+Y)", len(a.Edit.Redo) > 0) {
+		if CtrlButton(IcoRedo2, "Redo (Ctrl+Y)", len(a.Edit.Redo) > 0) {
 			a.RedoNoteEdit()
 		}
-		if CtrlButton(TypTrash, "Delete selection", len(a.Edit.Selected) > 0) {
+		if CtrlButton(IcoTrash2, "Delete selection", len(a.Edit.Selected) > 0) {
 			a.DeleteSelected()
 		}
 		Divider()
-		if CtrlButton(TypArchive, "Save a new version", true) {
+		if CtrlButton(IcoArchive, "Save a new version", true) {
 			a.SaveNoteEdits()
 		}
-		if CtrlButton(TypTimes, "Leave the editor", true) {
+		if CtrlButton(IcoX, "Leave the editor", true) {
 			a.EndNoteEditor()
 		}
 	})

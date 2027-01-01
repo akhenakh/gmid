@@ -32,7 +32,7 @@ func PianoRoll(a *app.App) {
 
 func rollEmptyState(a *app.App) {
 	Container(Attrs(Expand, MainAlign(AlignMiddle), CrossAlign(AlignMiddle), Gap(10), Pad(24)), func() {
-		Icon(TypNotes, FontSize(44), TextColorVec(Alpha(ColAmber, .9)))
+		Icon(IcoMusic, FontSize(44), TextColorVec(Alpha(ColAmber, .9)))
 		Label("No song loaded", FontSize(20), FontWeight(WeightBold), TextColorVec(ColText))
 		Caption("Open a MIDI, MusicXML, Guitar Pro, Capella or karaoke file to begin.")
 		Container(Attrs(Row, Gap(8), Pad(4)), func() {
@@ -41,7 +41,7 @@ func rollEmptyState(a *app.App) {
 					break
 				}
 				label := trim(path, 26)
-				if Button(TypMediaPlay, label) {
+				if Button(IcoPlay, label) {
 					if err := a.LoadFile(path); err != nil {
 						a.Notify(err.Error())
 					}
@@ -107,6 +107,7 @@ func drawRoll(a *app.App) {
 	if a.Edit.Active {
 		editorInteraction(a, layout, min, max, now, visible, playY, pxPerSec, IsActive())
 	} else {
+		ModAttrs(Cursor(CursorPointer))
 		ld := Use[loopDrag]("loop-drag")
 		if IsHovered() {
 			rect := GetScreenRect()
@@ -411,12 +412,12 @@ func LoopStrip(a *app.App) {
 		Pad2(0, 4), BackgroundVec(ColToolbar), Corners(6)), func() {
 		SectionTitle("LOOP")
 		if a.Transport.LoopEnabled {
-			Badge(ColAmber, 7)
+			StatusDot(ColAmber, 7)
 			Label(fmt.Sprintf("%s → %s", formatClock(a.Transport.LoopStart), formatClock(a.Transport.LoopEnd)),
 				Fonts("JetBrains Mono"), FontSize(11), TextColorVec(ColText))
 			Caption("Alt-drag the roll to refine")
 			FlexSpacer()
-			if CtrlButton(TypTimes, "Clear loop", true) {
+			if CtrlButton(IcoX, "Clear loop", true) {
 				a.Transport.LoopEnabled = false
 				a.Transport.LoopActive = false
 				if a.Engine != nil {
@@ -426,7 +427,7 @@ func LoopStrip(a *app.App) {
 		} else {
 			Caption("No loop — Alt-drag the roll or press the loop button")
 			FlexSpacer()
-			if CtrlButton(TypPlus, "Loop 4 seconds from here", true) {
+			if CtrlButton(IcoPlus, "Loop 4 seconds from here", true) {
 				a.ToggleLoop()
 			}
 		}

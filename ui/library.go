@@ -23,28 +23,28 @@ func LibraryWindow(a *app.App) {
 		Container(Attrs(Row, CrossMid, ExpandAcross()), func() {
 			Container(Attrs(Gap(0)), func() {
 				Label("Library", FontSize(20), FontWeight(WeightBold), TextColorVec(ColText))
-				Caption(a.Prefs.LibraryFolder)
+				SelectableCaption(a.Prefs.LibraryFolder)
 			})
 			FlexSpacer()
 			if a.UI.LibScanning {
-				Caption("Scanning…")
+				SpinnerExt(SpinnerAttrs{Size: 14, Color: ColAmber, Label: "Scanning…"})
 			}
-			if CtrlButton(TypRefresh, "Refresh", true) {
+			if CtrlButton(IcoRefreshCw, "Refresh", true) {
 				a.RefreshLibrary()
 			}
-			if CtrlButton(TypFolderAdd, "Add to library…", true) {
+			if CtrlButton(IcoFolderPlus, "Add to library…", true) {
 				a.OpenLibraryAdd()
 			}
-			if CtrlButton(TypFolderOpen, "Open a file…", true) {
+			if CtrlButton(IcoFolderOpen, "Open a file…", true) {
 				a.UI.FileBrowserOpen = true
 			}
-			if IconButton(TypTimes, "Close (Esc)", true) {
+			if IconButton(IcoX, "Close (Esc)", true) {
 				a.UI.LibraryOpen = false
 			}
 		})
 		Container(Attrs(Row, CrossMid, Gap(8), ExpandAcross()), func() {
 			NextAccessLabel("Search library")
-			TextInput(&a.UI.LibQuery)
+			SearchInput(&a.UI.LibQuery, "Search library…")
 			Caption("fuzzy search")
 		})
 		HDivider()
@@ -74,7 +74,7 @@ func LibraryWindow(a *app.App) {
 			FlexSpacer()
 			SectionTitle("DEMO")
 			for _, path := range a.DemoFiles() {
-				if CtrlButton(TypMediaPlay, demoLabel(path), true) {
+				if CtrlButton(IcoPlay, demoLabel(path), true) {
 					a.UI.LibraryOpen = false
 					if err := a.LoadFile(path); err != nil {
 						a.Notify(err.Error())
@@ -122,32 +122,49 @@ func demoLabel(path string) string {
 	return base
 }
 
+func loadLibraryEntry(a *app.App, path string) {
+	a.UI.LibraryOpen = false
+	if err := a.LoadFile(path); err != nil {
+		a.Notify(err.Error())
+	}
+}
+
 func libraryRow(a *app.App, e library.Entry) {
 	ContainerWithKey(e.Path, Attrs(Row, CrossMid, ExpandAcross(), Gap(8),
 		Pad2(5, 6), Corners(6), BackgroundVec(ColPanel), BorderWidth(1),
 		BorderColorVec(Alpha(ColBorder, .55))), func() {
-		star := TypStarOutline
-		if a.IsStarred(e.Path) {
-			star = TypStar
+		starred := a.IsStarred(e.Path)
+		star := IcoStarOff
+		if starred {
+			star = IcoStar
 		}
 		if CtrlButton(star, "", true) {
 			a.ToggleStar(e.Path)
 		}
-		Container(Attrs(Grow(1), Gap(0)), func() {
+		ContextMenu(func() {
+			if MenuItemWith("Open", MenuItemAttrs{Icon: IcoPlay}) {
+				loadLibraryEntry(a, e.Path)
+			}
+			if MenuItemWith("Starred", MenuItemAttrs{Kind: MenuItemCheck, Checked: starred}) {
+				a.ToggleStar(e.Path)
+			}
+			MenuSeparator()
+			if MenuItemWith("Add to library…", MenuItemAttrs{Icon: IcoFolderPlus}) {
+				a.OpenLibraryAdd()
+			}
+		})
+		Container(Attrs(Grow(1), Gap(0), Cursor(CursorPointer)), func() {
 			ProcessButtonEvents(false)
 			if IsHovered() {
 				ModAttrs(BackgroundVec(ColPanel2))
 			}
 			if IsClicked() {
-				a.UI.LibraryOpen = false
-				if err := a.LoadFile(e.Path); err != nil {
-					a.Notify(err.Error())
-				}
+				loadLibraryEntry(a, e.Path)
 			}
 			Container(Attrs(Row, CrossMid, Gap(6)), func() {
-				Label(e.Name, FontSize(12), TextColorVec(ColText))
+				Label(e.Name, FontSize(12), TextColorVec(ColText), MaxLines(1), TextEllipsis())
 				if e.Suspect && a.Prefs.TempoWarnings {
-					Badge(ColAmber, 6)
+					StatusDot(ColAmber, 6)
 					Caption("tempo")
 				}
 			})
@@ -155,7 +172,7 @@ func libraryRow(a *app.App, e library.Entry) {
 			if e.Error != "" {
 				meta = e.Error
 			}
-			Caption(meta)
+			Label(meta, FontSize(11), TextColorVec(ColTextMute), MaxLines(1), TextEllipsis())
 		})
 		Caption(formatDuration(e.Duration))
 	})

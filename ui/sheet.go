@@ -39,7 +39,7 @@ func SheetPanel(a *app.App) {
 		Container(Attrs(Row, CrossMid, FixHeight(26), ExpandAcross(), Pad2(0, 8), Gap(8),
 			BackgroundVec(Col("#e9e2d3"))), func() {
 			Label("SHEET", FontSize(10), FontWeight(WeightBold), TextColorVec(sheetInk))
-			Label(a.Song.Name, FontSize(10), TextColorVec(sheetInk))
+			Label(a.Song.Name, FontSize(10), TextColorVec(sheetInk), MaxLines(1), TextEllipsis())
 			FlexSpacer()
 			Label("Hand colours", FontSize(10), TextColorVec(sheetInk))
 			hand := a.Prefs.SheetHandColors
@@ -53,7 +53,7 @@ func SheetPanel(a *app.App) {
 			if follow != a.Prefs.SheetFollow {
 				a.SavePrefs()
 			}
-			if IconButton(TypTimes, "Hide sheet", true) {
+			if IconButton(IcoX, "Hide sheet", true) {
 				a.Prefs.Sheet = false
 				a.SavePrefs()
 			}

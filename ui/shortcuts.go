@@ -50,7 +50,7 @@ func HandleShortcuts(a *app.App) {
 		case a.Edit.Active:
 			a.EndNoteEditor()
 		case a.UI.Confirm != nil:
-			a.UI.Confirm = nil
+			a.CloseConfirm()
 		case a.UI.SettingsOpen:
 			a.UI.SettingsOpen = false
 		case a.UI.LibraryOpen:
