@@ -53,11 +53,12 @@ func ScaleExplorer(a *app.App) {
 			})
 			Container(Attrs(Grow(1), Expand, Gap(8)), func() {
 				Caption("SCALE")
-				Container(Attrs(Row, Wrap, Gap(4)), func() {
+				Container(Attrs(Row, Wrap, Gap(4), MaxWidth(600)), func() {
 					for _, sc := range theory.Scales {
 						if a.UI.ScaleType == sc.ID {
 							NextButtonType(ButtonPrimary)
 						}
+						NextAccessName("scale-" + sc.ID)
 						if CtrlButton(NoIcon, sc.Name, true) {
 							a.UI.ScaleType = sc.ID
 						}
